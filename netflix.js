@@ -588,16 +588,20 @@
     }).catch(function () { delete page.dataset.nfEps; });
   }
 
-  // Jellyfin shows the title as "1. Title" in native lists (fallback if ensureEpisodes fails).
+  // Jellyfin shows the title as "1. Title" in native lists (fallback if ensureEpisodes fails): the number moves to
+  // data-nf-num, which detail.css shows large in front of the title. Episodes only: a film title may start with "2001. ".
   function ensureEpisodeNumbers(doc) {
     var page = visiblePage(doc);
     if (!page || page.id !== 'itemDetailPage') return;
-    Array.prototype.forEach.call(page.querySelectorAll('.listItem:not([data-nf-num]) .listItemBodyText > bdi'), function (b) {
+    Array.prototype.forEach.call(page.querySelectorAll('.listItem[data-type="Episode"]:not([data-nf-num]) .listItemBodyText > bdi'), function (b) {
       var item = b.closest('.listItem');
       if (item.dataset.nfNum != null) return;
       var parts = splitEpisodeTitle(b.textContent);
       item.dataset.nfNum = parts.num;
-      if (parts.num) b.textContent = parts.title;
+      if (parts.num) {
+        b.dataset.nfNum = parts.num;
+        b.textContent = parts.title;
+      }
     });
   }
 

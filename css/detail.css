@@ -217,6 +217,10 @@ html.layout-mobile .itemDetailPage:not(.hide) .itemBackdrop { display: block; }
 .itemDetailPage:not(.hide) .nf-ep:last-child { border-bottom-color: transparent; }
 .itemDetailPage:not(.hide) .nf-ep:focus-visible { box-shadow: var(--nf-focus-ring); outline: 0; }
 .itemDetailPage:not(.hide) .nf-ep-current { background: rgba(255, 255, 255, .08); }
+.itemDetailPage:not(.hide) .listItemBodyText > bdi[data-nf-num]::before {
+  content: attr(data-nf-num); display: inline-block; min-width: 2.2rem; margin-right: .4rem;
+  font-size: 1.5em; font-weight: 700; color: var(--d-muted);
+}
 /* episode thumbnail: same system as the cards (image blur/darkening, no outline; red ring on keyboard focus), plus a row background, no growth */
 .itemDetailPage:not(.hide) .nf-ep-thumb::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;

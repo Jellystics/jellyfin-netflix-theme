@@ -3,6 +3,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const { loadTheme, fakeApi } = require('./dom.js');
 
 const DETAILS = '<div class="page" id="itemDetailPage">' +
@@ -74,4 +76,22 @@ test('a failed list is tried again when the view is restored', async () => {
   env.page.dispatch('viewshow', { detail: { isRestored: true } });
   await env.mutate();
   assert.deepStrictEqual(titles(env), ['One', 'Two']);
+});
+
+test('native lists keep the episode number, shown by the stylesheet', async () => {
+  const row = (type, title) => '<div class="listItem" data-type="' + type + '"><div class="listItemBody">' +
+    '<div class="listItemBodyText"><bdi>' + title + '</bdi></div></div></div>';
+  const env = loadTheme({
+    html: '<div class="page" id="itemDetailPage">' + row('Episode', '3. Pilot') + row('Movie', '2001. A film') + '</div>',
+    hash: '#/details?id=x',
+    api: fakeApi(),
+  });
+  await env.mutate();
+  const [episode, movie] = env.document.querySelectorAll('bdi');
+  assert.strictEqual(episode.textContent, 'Pilot');
+  assert.strictEqual(episode.dataset.nfNum, '3');
+  assert.strictEqual(movie.textContent, '2001. A film');
+
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'detail.css'), 'utf8');
+  assert.match(css, /bdi\[data-nf-num\]::before \{\s*content: attr\(data-nf-num\)/);
 });
