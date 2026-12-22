@@ -54,3 +54,6 @@ body.dashboardDocument .checkboxContainer-withDescription .emby-checkbox-label, 
 /* long URLs (plugin repositories, paths): wrap inside list rows instead of overflowing */
 body.dashboardDocument :is(.MuiListItemText-root, .listItemBody, .listItemBodyText, .MuiFormHelperText-root, .fieldDescription) { min-width: 0; overflow-wrap: anywhere; }
 body.dashboardDocument .MuiListItem-root, body.dashboardDocument .MuiListItemButton-root { min-width: 0; }
+
+/* Jellyfin 12 puts a spacer under the app bar (OffsetAppBar): the 10.11 offset would leave a gap */
+body.dashboardDocument:has(.MuiAppBar-root + [aria-hidden="true"]) .content-primary { padding-top: 1.25rem; }

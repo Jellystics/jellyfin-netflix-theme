@@ -52,6 +52,9 @@ body:not(.dashboardDocument) .MuiAppBar-root :is([aria-controls="app-sync-play-m
 
 /* login: the page has its own wordmark */
 body:has(#loginPage:not(.hide)) .MuiAppBar-root a[href$="#/"] { display: none !important; }
+/* and its own background: it goes under the app bar, whose gradient would cover the wordmark */
+body:has(#loginPage:not(.hide)):not(.dashboardDocument) .MuiAppBar-root { background: none !important; }
+body:has(.MuiAppBar-root) #loginPage { margin-top: -48px; }
 
 /* Jellyfin already keeps the content below the app bar: the hero must not slide under it, and the search field needs
    no extra room */

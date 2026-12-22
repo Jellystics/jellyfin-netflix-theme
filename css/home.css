@@ -42,6 +42,9 @@
 
 .itemProgressBar, .cardProgressBar { background: rgba(255, 255, 255, .3); height: 4px; }
 .itemProgressBar > div, .cardProgressBar > div, .itemProgressBarForeground { background: var(--nf-red) !important; }
+/* Jellyfin 12 library grids: MUI bar with its own hard-coded blue */
+.itemLinearProgress.MuiLinearProgress-root { background-color: rgba(255, 255, 255, .3); }
+.itemLinearProgress .MuiLinearProgress-bar { background-color: var(--nf-red); }
 
 .emby-scrollbuttons-button { background: rgba(20, 20, 20, .7); color: #fff; border-radius: 50%; }
 
