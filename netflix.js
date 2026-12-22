@@ -314,7 +314,7 @@
 
   // playbackManager is not global: we go through the click delegate of a
   // visible .itemsContainer (docs/selectors.md, "Play", method 2).
-  function playItem(item) {
+  function startPlayback(item) {
     var doc = root.document;
     var container = doc.querySelector('.page:not(.hide) .itemsContainer');
     if (!container) { root.location.hash = detailsHash(item); return; }
@@ -332,6 +332,21 @@
     container.appendChild(b);
     b.click();
     b.remove();
+  }
+
+  var playStarted = 0; // time of the play request in progress, 0 if none
+
+  // The hero and the episode list keep the items they were built with, and Jellyfin keeps views in the DOM: their
+  // resume position can be old, and playing with it would overwrite the saved one. So we read the item again.
+  function playItem(item) {
+    if (playStarted && Date.now() - playStarted < 10000) return; // double click
+    playStarted = Date.now();
+    var done = function () { playStarted = 0; };
+    return Promise.resolve()
+      .then(function () { return ApiClient.getItem(ApiClient.getCurrentUserId(), item.Id); })
+      // without the current position we do not play: the details page resumes correctly
+      .then(startPlayback, function () { root.location.hash = detailsHash(item); })
+      .then(done, done);
   }
 
   function esc(s) {
@@ -619,7 +634,7 @@
               landscapeCandidates: landscapeCandidates, isLandscapeType: isLandscapeType, playParams: playParams, pickNavLibraries: pickNavLibraries,
               libraryHash: libraryHash, navLibsFor: navLibsFor, mergeNavLibs: mergeNavLibs, navActiveKey: navActiveKey, ensureNavLinks: ensureNavLinks, needsLandscape: needsLandscape,
               initHeaderScroll: initHeaderScroll, splitEpisodeTitle: splitEpisodeTitle, formatRuntime: formatRuntime,
-              pickDefaultSeason: pickDefaultSeason, orderSeasons: orderSeasons, episodesTarget: episodesTarget, progressPercent: progressPercent, hashItemId: hashItemId, backdropSource: backdropSource, ensureLandscapeCards: ensureLandscapeCards };
+              pickDefaultSeason: pickDefaultSeason, orderSeasons: orderSeasons, playItem: playItem, episodesTarget: episodesTarget, progressPercent: progressPercent, hashItemId: hashItemId, backdropSource: backdropSource, ensureLandscapeCards: ensureLandscapeCards };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NetflixTheme = api;
