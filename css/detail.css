@@ -24,9 +24,9 @@ body:has(.itemDetailPage:not(.hide)) .backdropContainer .backdropImage {
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
-/* left-hand scrim (text legibility) over the image */
+/* left-hand scrim (text legibility) over the image, which has z-index 1 in Jellyfin 12 */
 body:has(.itemDetailPage:not(.hide)) .backdropContainer::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: linear-gradient(to right, rgba(20, 20, 20, .92) 0%, rgba(20, 20, 20, .55) 35%, rgba(20, 20, 20, 0) 65%),
               linear-gradient(to bottom, rgba(20, 20, 20, .55) 0%, rgba(20, 20, 20, 0) 18%);
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
@@ -300,3 +300,6 @@ html.layout-mobile .itemDetailPage:not(.hide) .itemBackdrop { display: block; }
 @media (hover: none) { .itemDetailPage:not(.hide) .similarContent .cardOverlayContainer { display: none; } }
 body:has(.itemDetailPage:not(.hide)) .backgroundContainer { background: var(--nf-bg) !important; }
 .itemDetailPage:not(.hide) .itemDetailsGroup, .itemDetailPage:not(.hide) .itemMiscInfo { text-shadow: 0 1px 8px rgba(0, 0, 0, .85); }
+
+/* phones: Jellyfin centers the title, everything around it is left-aligned */
+html.layout-mobile .itemDetailPage:not(.hide) .nameContainer :is(.itemName, .parentName) { text-align: left; }
