@@ -616,10 +616,38 @@
 
   var SCRIPT_SRC = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
 
-  function ensureThemeCss(doc) {
-    if (doc.getElementById('nf-theme-css')) return;
+  function hasThemeStyles(doc) {
     var view = doc.defaultView;
-    try { if (view && view.getComputedStyle(doc.documentElement).getPropertyValue('--nf-red').trim()) return; } catch (e) { /* load it anyway */ }
+    try { return !!(view && view.getComputedStyle(doc.documentElement).getPropertyValue('--nf-red').trim()); } catch (e) { return false; }
+  }
+
+  // Jellyfin's display setting "Disable server-provided custom CSS code", stored per user on the device.
+  function serverCssDisabled() {
+    try {
+      var uid = currentUid();
+      return !!uid && root.localStorage.getItem(uid + '-disableCustomCss') === 'true';
+    } catch (e) { return false; }
+  }
+
+  // True if this user turned the server theme off and does not load it from their own custom CSS. Without its
+  // stylesheet the hero and lists would be broken, so then the whole theme steps aside.
+  function themeOptedOut(doc) {
+    if (!serverCssDisabled()) return false;
+    var link = doc.getElementById('nf-theme-css');
+    if (link) link.remove(); // what remains comes from Jellyfin, not from us
+    return !hasThemeStyles(doc);
+  }
+
+  function removeThemeElements(doc) {
+    Array.prototype.forEach.call(doc.querySelectorAll('#nf-hero, .nf-nav, .nf-episodes'), function (el) { el.remove(); });
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-nf-eps]'), function (page) {
+      page.classList.remove('nf-has-episodes');
+      delete page.dataset.nfEps;
+    });
+  }
+
+  function ensureThemeCss(doc) {
+    if (doc.getElementById('nf-theme-css') || hasThemeStyles(doc)) return;
     var src = SCRIPT_SRC;
     if (!src) { var s = doc.querySelector('script[src*="netflix.js"]'); src = s && s.src; }
     var href = themeCssUrl(src);
@@ -635,7 +663,9 @@
     var scheduled = false;
     function run() {
       scheduled = false;
-      try { ensureThemeCss(doc); initHeaderScroll(doc); ensureNavLinks(doc); ensureHero(doc); ensureLandscapeCards(doc); ensureEpisodes(doc); ensureDetailBackdrop(doc); ensureEpisodeNumbers(doc); } catch (e) { /* never break Jellyfin */ }
+      try {
+        if (themeOptedOut(doc)) { removeThemeElements(doc); return; }
+        ensureThemeCss(doc); initHeaderScroll(doc); ensureNavLinks(doc); ensureHero(doc); ensureLandscapeCards(doc); ensureEpisodes(doc); ensureDetailBackdrop(doc); ensureEpisodeNumbers(doc); } catch (e) { /* never break Jellyfin */ }
     }
     function schedule() {
       if (scheduled) return;
