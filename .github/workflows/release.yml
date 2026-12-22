@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check syntax
+        run: node --check netflix.js
+      - name: Run the tests
+        run: node --test
+
+      - name: Check that the tag matches package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+
+      - name: Extract the release notes
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0 == v {found=1; next} /^## / {found=0} found' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+
+      - name: Purge the jsDelivr cache of the major version
+        run: |
+          major="${GITHUB_REF_NAME#v}"
+          for file in netflix.css netflix.js css/*.css; do
+            curl -fsS -o /dev/null "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${major%%.*}/${file}"
+          done
