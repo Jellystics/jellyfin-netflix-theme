@@ -100,7 +100,8 @@ body:has(#indexPage:not(.hide)) .skinHeader:not(.osdHeader) .headerTabs { displa
   }
 }
 
-/* Phone: 1st row = menu, wordmark, icons; 2nd row = pill nav that scrolls horizontally.
+/* Phone: 1st row = menu, wordmark, icons; 2nd row = pill nav that scrolls horizontally; on library pages a 3rd row
+   keeps the native tabs (Suggestions, Genres...), scrollable as on tablets.
    .headerLeft becomes transparent for layout so the nav can wrap onto its own line. */
 @media (max-width: 640px) {
   .skinHeader:not(.osdHeader) { flex-wrap: wrap; align-items: center; padding-bottom: .2rem; }
@@ -114,5 +115,7 @@ body:has(#indexPage:not(.hide)) .skinHeader:not(.osdHeader) .headerTabs { displa
   }
   .skinHeader:not(.osdHeader) .nf-nav::-webkit-scrollbar { display: none; }
   .nf-nav .nf-nav-tab { flex: none; font-size: .9rem; padding: .4em 1em; }
-  .skinHeader:not(.osdHeader) .headerTabs { display: none !important; }
+  .skinHeader:not(.osdHeader) .headerTabs { order: 21; }
+  /* Jellyfin reserves room for two header rows on tabbed pages: we have three (not on the modern layout) */
+  body:not(:has(.MuiAppBar-root)) .libraryPage.withTabs:not(#indexPage) { padding-top: 10.5em !important; }
 }
