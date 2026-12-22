@@ -1,0 +1,67 @@
+/* Jellyfin 12, "modern" layout (the default): the legacy .skinHeader is hidden and a MUI app bar replaces it, so
+   header.css does not apply. The app bar already links to the libraries and favorites; we restyle it and netflix.js
+   adds the "Home" tab. Hooks are link targets, aria-controls ids and MUI's global Mui* classes, never the generated
+   css-* classes. Excluded: the admin dashboard, which has its own app bar (dashboard.css). The player controls are
+   not an AppBar. Phone widths: Jellyfin replaces the links by its drawer. */
+
+/* transparent with a black gradient at the top; Jellyfin switches to the "default" color once the page is scrolled */
+body:not(.dashboardDocument) .MuiAppBar-root {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .85) 0%, rgba(0, 0, 0, 0) 100%) !important;
+  box-shadow: none !important;
+  transition: background-color .3s ease, background .3s ease;
+}
+body:not(.dashboardDocument) .MuiAppBar-root.MuiAppBar-colorDefault { background: var(--nf-bg) !important; }
+body:not(.dashboardDocument) .MuiAppBar-root .MuiButton-root { font-family: var(--nf-font); }
+
+/* row of links: wordmark, Home, libraries, favorites, "More" */
+body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root:has(> a[href$="#/"]) {
+  align-items: center; gap: .15rem; min-width: 0; overflow-x: auto; scrollbar-width: none;
+}
+body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root:has(> a[href$="#/"]) > * { margin: 0; flex: none; }
+
+/* the server name link becomes the wordmark */
+body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root > a[href$="#/"]:not([target]) {
+  order: -2; min-width: 0; margin-right: 1.2rem; padding: 0 .4rem; background: transparent; font-size: 0;
+}
+body:not(.dashboardDocument) .MuiAppBar-root a[href$="#/"]:not([target]) .MuiButton-startIcon { display: none; }
+body:not(.dashboardDocument) .MuiAppBar-root a[href$="#/"]:not([target])::before {
+  content: 'JELLYFIN'; font-family: var(--nf-font-logo); font-size: 2.1rem; font-weight: 400; letter-spacing: .02em;
+  line-height: 1; color: var(--nf-red);
+}
+
+/* Jellyfin's links as pills */
+body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root:has(> a[href$="#/"]) > .MuiButton-root:not([href$="#/"]) {
+  min-width: 0; padding: .45em 1.1em; border-radius: 999px; background: transparent; color: var(--nf-muted);
+  font-size: 1rem; font-weight: 500; line-height: 1.2; white-space: nowrap; transition: color .2s ease, background-color .2s ease;
+}
+body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root > .MuiButton-root:not([href$="#/"]) .MuiButton-startIcon { display: none; }
+@media (hover: hover) {
+  body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root:has(> a[href$="#/"]) > .MuiButton-root:not([href$="#/"]):hover { color: var(--nf-text); }
+}
+body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root:has(> a[href$="#/"]) > .MuiButton-root.MuiButton-colorPrimary:not([href$="#/"]) {
+  color: var(--nf-text); background: var(--nf-pill);
+}
+.MuiAppBar-root .nf-nav-modern { order: -1; }
+.MuiAppBar-root .nf-nav-modern .nf-nav-tab { text-decoration: none; }
+/* favorites is "My List": after the libraries, before the overflow menu */
+.MuiAppBar-root .MuiStack-root > a[href*="#/home?tab=1"] { order: 1; }
+.MuiAppBar-root .MuiStack-root > [aria-controls="user-view-overflow-menu"] { order: 2; }
+
+/* as in the legacy header: no SyncPlay nor cast buttons (an active remote session keeps its button) */
+body:not(.dashboardDocument) .MuiAppBar-root :is([aria-controls="app-sync-play-menu"], [aria-controls="app-remote-play-menu"]) { display: none; }
+
+/* login: the page has its own wordmark */
+body:has(#loginPage:not(.hide)) .MuiAppBar-root a[href$="#/"] { display: none !important; }
+
+/* Jellyfin already keeps the content below the app bar: the hero must not slide under it, and the search field needs
+   no extra room */
+body:has(.MuiAppBar-root):not(.dashboardDocument) #nf-hero { margin-top: .5rem; }
+body:has(.MuiAppBar-root):not(.dashboardDocument) #searchPage .searchFields { padding-top: 1rem; }
+
+@media (pointer: coarse) {
+  body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root > .MuiButton-root { min-height: 44px; }
+}
+@media (max-width: 1100px) {
+  body:not(.dashboardDocument) .MuiAppBar-root a[href$="#/"]:not([target])::before { font-size: 1.8rem; }
+  body:not(.dashboardDocument) .MuiAppBar-root .MuiStack-root:has(> a[href$="#/"]) > .MuiButton-root:not([href$="#/"]) { font-size: .9rem; padding: .4em .8em; }
+}

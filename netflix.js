@@ -1,4 +1,4 @@
-// Jellyfin Netflix Theme: JavaScript companion for Jellyfin 10.11 web (hero carousel, header on scroll, 16:9 cards,
+// Jellyfin Netflix Theme: JavaScript companion for Jellyfin 10.11 and 12 web (hero carousel, header on scroll, 16:9 cards,
 // nav links, episode list). Unofficial; not affiliated with Netflix or Jellyfin. See README.md.
 (function (root) {
   'use strict';
@@ -291,6 +291,33 @@
     }
     var key = navActiveKey(root.location.hash, fav, navLibs || {});
     Array.prototype.forEach.call(nav.children, function (b) { b.classList.toggle('nf-nav-active', b.dataset.nav === key); });
+  }
+
+  // ---- Jellyfin 12 "modern" layout ----
+  // The legacy .skinHeader is hidden and a MUI app bar replaces it. It already links to the libraries and favorites
+  // (styled by css/modern.css): only "Home" is missing. The dashboard has its own app bar.
+  function isModernLayout(doc) {
+    return !!doc.body && !doc.body.classList.contains('dashboardDocument') && !!doc.querySelector('.MuiAppBar-root');
+  }
+
+  function ensureModernNav(doc) {
+    // The server name link ("#/") anchors the row of links. Jellyfin omits it on narrow screens (its drawer then
+    // does the navigation) and in the player.
+    var serverLink = doc.querySelector('.MuiAppBar-root a[href$="#/"]:not([target])');
+    if (!serverLink) return;
+    var row = serverLink.parentNode;
+    var tab = row.querySelector('.nf-home-tab');
+    if (!tab) {
+      var nav = doc.createElement('nav');
+      nav.className = 'nf-nav nf-nav-modern';
+      tab = doc.createElement('a');
+      tab.className = 'nf-nav-tab nf-home-tab';
+      tab.href = '#/home';
+      tab.textContent = LABELS[lang()].navHome; // set once: rewriting it would retrigger the observer
+      nav.appendChild(tab);
+      row.appendChild(nav);
+    }
+    tab.classList.toggle('nf-nav-active', navActiveKey(root.location.hash, null, {}) === 'home');
   }
 
   // Returns 'fr' for French browsers, 'en' (default) for everything else.
@@ -665,7 +692,9 @@
       scheduled = false;
       try {
         if (themeOptedOut(doc)) { removeThemeElements(doc); return; }
-        ensureThemeCss(doc); initHeaderScroll(doc); ensureNavLinks(doc); ensureHero(doc); ensureLandscapeCards(doc); ensureEpisodes(doc); ensureDetailBackdrop(doc); ensureEpisodeNumbers(doc); } catch (e) { /* never break Jellyfin */ }
+        ensureThemeCss(doc); initHeaderScroll(doc);
+        if (isModernLayout(doc)) ensureModernNav(doc); else ensureNavLinks(doc);
+        ensureHero(doc); ensureLandscapeCards(doc); ensureEpisodes(doc); ensureDetailBackdrop(doc); ensureEpisodeNumbers(doc); } catch (e) { /* never break Jellyfin */ }
     }
     function schedule() {
       if (scheduled) return;
