@@ -390,17 +390,20 @@
         root.location.hash = detailsHash(it);
       });
     });
-    var current = 0, paused = false;
+    var current = 0, hovered = false, focused = false;
     function show(i) {
       slides.forEach(function (s, k) { s.classList.toggle('nf-active', k === i); });
       dots.forEach(function (d, k) { d.classList.toggle('nf-active', k === i); });
     }
     show(0);
-    hero.addEventListener('mouseenter', function () { paused = true; });
-    hero.addEventListener('mouseleave', function () { paused = false; });
+    hero.addEventListener('mouseenter', function () { hovered = true; });
+    hero.addEventListener('mouseleave', function () { hovered = false; });
+    // keyboard or remote: the focused button must not disappear with its slide
+    hero.addEventListener('focusin', function () { focused = true; });
+    hero.addEventListener('focusout', function () { focused = false; });
     var timer = setInterval(function () {
       if (!hero.isConnected) { clearInterval(timer); return; }
-      if (paused || (hero.closest('.page') || hero).classList.contains('hide')) return;
+      if (hovered || focused || (hero.closest('.page') || hero).classList.contains('hide')) return;
       current = nextIndex(current, items.length);
       show(current);
     }, 8000);
