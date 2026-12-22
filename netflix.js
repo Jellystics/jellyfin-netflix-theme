@@ -490,19 +490,25 @@
     return row;
   }
 
-  function renderEpisodes(box, seasons, target, seasonId) {
-    var doc = box.ownerDocument, l = LABELS[lang()];
+  // Fills the list with a season. Resolves to the number of episodes, -1 on failure, or null when a newer choice
+  // superseded this one.
+  function renderEpisodes(box, target, seasonId) {
+    var doc = box.ownerDocument;
     var uid = ApiClient.getCurrentUserId();
     var list = box.querySelector('.nf-ep-list');
     var token = String(Date.now() + Math.random());
     box.dataset.nfToken = token;
-    return Promise.resolve(ApiClient.getEpisodes(target.seriesId, {
-      userId: uid, seasonId: seasonId, Fields: 'Overview', ImageTypeLimit: 1, EnableImageTypes: 'Primary', EnableUserData: true
-    })).then(function (res) {
-      if (box.dataset.nfToken !== token) return;
+    return Promise.resolve().then(function () {
+      return ApiClient.getEpisodes(target.seriesId, {
+        userId: uid, seasonId: seasonId, Fields: 'Overview', ImageTypeLimit: 1, EnableImageTypes: 'Primary', EnableUserData: true
+      });
+    }).then(function (res) {
+      if (box.dataset.nfToken !== token) return null;
+      var episodes = (res && res.Items) || [];
       list.textContent = '';
-      ((res && res.Items) || []).forEach(function (ep) { list.appendChild(episodeRow(doc, ep, ep.Id === target.currentId)); });
-    }).catch(function () { /* the native list remains as a fallback */ });
+      episodes.forEach(function (ep) { list.appendChild(episodeRow(doc, ep, ep.Id === target.currentId)); });
+      return episodes.length;
+    }).catch(function () { return box.dataset.nfToken === token ? -1 : null; });
   }
 
   function buildEpisodes(page, target, seasons) {
@@ -523,12 +529,26 @@
     var nm = box.querySelector('.nf-season-name');
     if (nm) nm.textContent = ordered[0].Name;
     var sel = box.querySelector('.nf-season-select');
-    if (sel) sel.addEventListener('change', function () { renderEpisodes(box, ordered, { seriesId: target.seriesId, currentId: target.currentId }, sel.value); });
     var host = page.querySelector('.detailPagePrimaryContent .detailSection');
     if (!host) return;
+    var shown = false, shownSeason;
+    // The native lists are hidden (detail.css, .nf-has-episodes) only once ours has episodes to show.
+    function show(id) {
+      return renderEpisodes(box, { seriesId: target.seriesId, currentId: target.currentId }, id).then(function (count) {
+        if (count === null) return;
+        if (!shown && count <= 0) { box.remove(); return; } // failed or empty: the native list stays
+        if (count < 0) { if (sel) sel.value = shownSeason; return; } // keep the season already listed
+        shown = true;
+        shownSeason = id;
+        box.style.display = '';
+        page.classList.add('nf-has-episodes');
+      });
+    }
+    if (sel) sel.addEventListener('change', function () { show(sel.value); });
+    box.nfRefresh = function () { if (shown) show(shownSeason); };
+    box.style.display = 'none';
     host.appendChild(box);
-    page.classList.add('nf-has-episodes');
-    return renderEpisodes(box, ordered, target, seasonId);
+    return show(seasonId);
   }
 
   function ensureDetailBackdrop(doc) {
@@ -617,8 +637,15 @@
     }
     new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true });
     doc.addEventListener('viewshow', function (e) {
-      var home = e.target && e.target.querySelector && e.target.querySelector('#homeTab');
+      var view = e.target && e.target.querySelector ? e.target : null;
+      var home = view && view.querySelector('#homeTab');
       if (home) delete home.dataset.nfTried; // new visit: we may retry
+      // Back on a kept view: the progress bars are old, and a failed episode list may be tried again.
+      if (view && e.detail && e.detail.isRestored) {
+        var box = view.querySelector('.nf-episodes');
+        if (box && box.nfRefresh) box.nfRefresh();
+        else if (!box) delete view.dataset.nfEps;
+      }
       schedule();
     });
     run();
