@@ -97,6 +97,20 @@ The router is React Router (`src/apps/stable/routes/*`), which mounts "legacy" v
 - Useful state classes: `body.withSectionTabs` (tabs visible = home/library), `.skinHeader.noHomeButtonHeader` (home), `.skinHeader.semiTransparent` (detail, login), `.page.hide` (hidden page). A `viewshow` + `e.target.id` gives the page: `indexPage` (home), `searchPage`, `itemDetailPage`, `loginPage`, `moviesPage` (movies library), `videoOsdPage`.
 - Recommended recipe: `document.addEventListener('viewshow', e => route(e.target))` + `new MutationObserver(...)` on `document.body` with `{childList:true, subtree:true}`, filtering on `n.matches('.card, .verticalSection, .page')`, and always scoping to `.page:not(.hide)`. The hash `#/home` loads `#indexPage`; the old `#/home.html` format triggers a deprecation warning and a redirect.
 
+## Jellyfin 12, "modern" layout (the default)
+
+Read from the sources of `jellyfin-web` v12.4 (not measured on a server). `RootAppRouter.tsx` wraps the legacy `.skinHeader` in a `display:none` div; `apps/modern/AppLayout.tsx` renders a MUI `AppBar` instead (`MuiAppBar-colorTransparent` at the top, `-colorDefault` once scrolled). Hooks used by `css/modern.css` and `ensureModernNav`:
+
+| Element | Hook |
+|---|---|
+| Server name (home) | `.MuiAppBar-root a[href$="#/"]` (absent on narrow screens and in the player) |
+| Favorites | `a[href*="#/home?tab=1"]` |
+| "More" libraries | `[aria-controls="user-view-overflow-menu"]` |
+| SyncPlay, cast | `[aria-controls="app-sync-play-menu"]`, `[aria-controls="app-remote-play-menu"]` |
+| Active library | `.MuiButton-colorPrimary` |
+
+The player controls are a Toolbar inside `.skinHeader.osdHeader`, not an AppBar. The legacy layouts (`desktop-legacy`, `mobile-legacy`, `tv`) keep the 10.11 header.
+
 ## Home card shape
 
 Source: `src/components/homesections/sections/recentlyAdded.ts`, `src/utils/card.ts` (`CardShape`), `src/components/cardbuilder/cardBuilder.js`. There is no user setting for the shape of home cards. The shape depends on the row type, and the image is a **Primary** (poster) for movies and series:
